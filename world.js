@@ -184,7 +184,7 @@ export function world(el){
    G.ram.position.y=y;G.shaft.position.y=(y+3.883)/2;G.shaft.scale.y=3.887-y;
    G.bulb.material.emissiveIntensity=1+Math.sin(t*8)*.86;
    G.paper.position.y=1.431+s.fee*.021;
-   G.arc.forEach((m,i)=>{m.visible=!!s.grip;let w=i/10;pos(m,-1.65*(1-w),2.01+1.09*Math.sin(w*pi),.879)});
+   G.arc.forEach((m,i)=>{m.visible=!!s.grip;let w=i/10;m.position.set(-1.65*(1-w),2.01+1.09*Math.sin(w*pi),.879)});
    const actor=G.agent;
    pos(actor.root,hero?-1.864:person.x??-1.86,0,hero?-.38:person.z??-.35,1.216,hero?.45:person.angle??.42);
    actor.pose(t,.08,person.walk||0,false,s.grip?.7:hero?.29:0);
@@ -220,8 +220,8 @@ export function world(el){
    pos(agent.root,person.x??0,.101,person.z??0,.697,person.angle||0);agent.pose(t,.05,person.walk||0,false,s.carry>=0?.61:0);
    pos(cart,.434,.1,s.cart*(L/2-.71),.89);
    door.visible=!!s.door&&Math.sin(t*19)>-.55;
-   line.visible=s.carry>=0;
-   if(line.visible){const a=seats[s.carry],b=seats[s.focus];line.children.forEach((m,i)=>{const w=i/8;pos(m,a.x+(b.x-a.x)*w,2.24+Math.sin(w*pi)*1.53,a.z+(b.z-a.z)*w)})}
+   line.visible=s.carry>=0&&s.carry!==s.focus;
+   if(line.visible){const a=seats[s.carry],b=seats[s.focus];line.children.forEach((m,i)=>{const w=i/8;m.position.set(a.x+(b.x-a.x)*w,2.24+Math.sin(w*pi)*1.53,a.z+(b.z-a.z)*w)})}
    const dist=(L+4.81)*Math.max(1,1.28/aspect);
    aim(0,dist*1.11,dist*.669,0,.81,.051,34.8,true,s.shake)
   }

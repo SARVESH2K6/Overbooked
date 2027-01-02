@@ -103,7 +103,7 @@ function update(){
  if(s.phase==='gate'){
   el('queue',s.queue.length*s.port.per);
   const p=here(s),full=remainingSeats(s)<=0;
-  el('fee','+'+money(choice(s)+(large(s)?48:0)+(s.fit&&p.type===1?16:0)));
+  el('fee','+'+money(choice(s)+(large(s)?48:0)+(s.fit&&p.type===1?16:0)+(s.has(1)&&!p.big?15:0)));
   for(let i=0;i<4;i++)button('fee'+i).classList.toggle('checked',!!(s.fee&(1<<i)));
   el('risk','+'+risk(s)+'%');
   el('weight',(s.exploded?'✕':s.fit?t('fit'):p.bag+' kg '+(large(s)?' +$48':' ✓'))+(s.port.per>1?' · ×'+s.port.per:''));
@@ -153,7 +153,7 @@ function action(k){
    if(k==='press'&&s.grip)action('drop');
    gate(s,k)
   }else if(s.phase==='load'||s.phase==='air'){
-   if(a==='seat'){service(s,i===s.thirst?'water':'swap',i);return}
+   if(a==='seat'){service(s,i===s.thirst&&s.carry<0?'water':'swap',i);return}
    if(k==='grab')k='swap';
    if(k==='board')k=s.phase==='load'?'launch':'water';
    if(k==='use')k=s.door||s.ice||s.thirst<0?'tape':'water';

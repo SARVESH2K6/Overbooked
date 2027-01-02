@@ -33,7 +33,8 @@ export function createFlight(id,save,seed=Date.now()){
    state:'queued',rage:0,paid:0,group:port.per,count:type===1?3:1,bin:0,moved:0,secured:false})
  }
  people[0].state='desk';
- const extra=has(5)?Math.max(1,Math.floor(port.blocks*.15)):0;
+ const bonus=has(5)?Math.max(1,Math.floor(port.seats*.15)):0;
+ const extra=Math.ceil(bonus/port.per);
  return {id,port,has,people,seed,queue:people.slice(),manifest:[],seats:Array(port.blocks+extra).fill(null),
   cap:port.seats+(has(5)?Math.max(1,Math.floor(port.seats*.15)):0),phase:'gate',time:0,remaining:port.blocks*5.5+30,age:0,fee:0,fees:0,sales:0,claims:0,fines:0,refunds:0,crushed:0,bumped:0,passengers:0,combo:0,riot:7,
   squeeze:0,pressed:false,exploded:false,pressing:false,fit:false,grip:false,delay:0,delayCD:0,calmCD:0,freeze:0,shake:0,cart:0,cartV:0,ballast:0,pitch:0,roll:0,vr:0,vp:0,aimX:0,aimZ:0,peak:0,unsafe:0,pressure:100,door:0,thirst:-1,nextDrink:4,inspected:false,taped:0,focus:0,carry:-1,manual:false,events:[],loss:'',earned:null,partyTimer:0,sliding:0,auto:false,flash:0,film:0,service:0,ice:id===8||id===9?2:0,timer:0}
@@ -92,7 +93,12 @@ export function gate(s,k){
   s.refunds+=(k==='voucher'?17:k==='sticker'?9:3)*p.group;
   emit(s,'pop');advance(s)
  }
- if(s.riot>=100)finish(s,'riot')
+ checkRiot(s)
+}
+function checkRiot(s){
+ if(s.riot<100||s.earned)return;
+ if(s.has(9)&&!s.bounced){s.bounced=true;s.riot=45;slam(s);emit(s,'pop')}
+ else finish(s,'riot')
 }
 function crush(s){
  if(s.exploded||s.fit)return;
@@ -109,7 +115,10 @@ export function enterCabin(s){
 }
 export function location(s,i){
  const n=s.port.blocks,rows=s.port.rows;
- if(i>=n)return {x:0,z:1};
+ if(i>=n){
+  const count=s.seats.length-n;
+  return {x:0,z:count===1?1:1-2*(i-n)/(count-1)}
+ }
  return {x:i%2?1:-1,z:((i>>1)/(rows-1)-.5)*2}
 }
 export function moveSeat(s,i){
@@ -122,11 +131,16 @@ export function moveSeat(s,i){
  const j=s.carry;s.carry=-1;
  if(i!==j){
   const p=s.seats[j];if(!p)return;
-  [s.seats[i],s.seats[j]]=[p,s.seats[i]];p.moved++;p.secured=true;
+  exchange(s,i,j);p.moved++;p.secured=true;
   if(p.type===2&&p.moved>1)s.riot+=6;
   slam(s,.25)
  }
  emit(s,'tick')
+}
+function exchange(s,i,j){
+ [s.seats[i],s.seats[j]]=[s.seats[j],s.seats[i]];
+ if(s.thirst===i)s.thirst=j;
+ else if(s.thirst===j)s.thirst=i
 }
 export const over=p=>!!(p&&(!p.secured||p.bin>1&&!p.tape));
 export const safe=s=>Math.abs(s.pitch)<s.port.limit&&Math.abs(s.roll)<6;
@@ -214,12 +228,12 @@ export function step(s,dt){
    s.cartV+=(zero?Math.sin(s.time*2.3):.55+s.pitch*.032)*dt;
    s.cart=clamp(s.cart+s.cartV*dt,-1,1);if(Math.abs(s.cart)>=1)s.cartV*=-.24;
    if(s.time>=s.nextDrink){
-    if(s.thirst>=0)s.riot+=8;
+    if(s.thirst>=0){s.riot+=8;s.seats[s.thirst].state='seated'}
     const choices=s.seats.map((p,i)=>p?i:-1).filter(i=>i>=0);
     s.thirst=choices[(Math.floor(s.nextDrink)*7+3)%choices.length];s.nextDrink+=7;
     s.seats[s.thirst].state='angry';emit(s,'water');
     if(s.has(7))s.fees+=15;
-    if((s.id===7||zero)&&choices.length>=2){let a=choices[0],b=choices.at(-1);[s.seats[a],s.seats[b]]=[s.seats[b],s.seats[a]]}
+    if((s.id===7||zero)&&choices.length>=2)exchange(s,choices[0],choices.at(-1))
    }
    if(s.time>9&&s.service===0||s.time>23&&s.service===1||s.time>36&&s.service===2){
     s.service++;s.door=1;emit(s,'door')
@@ -232,6 +246,6 @@ export function step(s,dt){
    if(s.pressure<=0)finish(s,'door')
   }
  }
- if(s.riot>=100){if(s.has(9)&&!s.bounced){s.bounced=true;s.riot=45;slam(s);emit(s,'pop')}else finish(s,'riot')}
+ checkRiot(s);
  if(s.remaining<=0)finish(s,s.phase==='air'?'':'late')
 }
